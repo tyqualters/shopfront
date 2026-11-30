@@ -32,6 +32,10 @@ This is a **portfolio project** designed to simulate real-world expectations. AI
 10. Multi-user + Multi-role Integration
 11. PayPal or Stripe integration
 
+## Threat Modeling
+
+Threat model: see [threat-model.md](https://github.com/tyqualters/shopfront/blob/master/threat-model.md)
+
 ## Version Tracking
 
 Changes: see [CHANGELOG.md](https://github.com/tyqualters/shopfront/blob/master/CHANGELOG.md).
