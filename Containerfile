@@ -15,7 +15,7 @@ RUN git clone https://github.com/tyqualters/shopfront-react.git
 # Copy all files not in .containerignore
 COPY . . 
 
-EXPOSE 80
-EXPOSE 443
+EXPOSE 8080
+EXPOSE 4443
 
 CMD ["./run"]
