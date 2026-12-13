@@ -6,6 +6,9 @@
 #include <cctype>
 
 std::string ConvertSha256(std::string message);
+std::string ConvertArgon2(std::string_view password);
+bool VerifyArgon2(std::string_view stored_hash, std::string_view password);
+
 
 
 drogon::Task<std::optional<int32_t>> GetUserId(std::string&& token);
@@ -151,7 +154,7 @@ drogon::Task<HttpResponsePtr> api::AuthenticateUser(HttpRequestPtr req)
     Users user = co_await mp.findOne({Users::Cols::_userName, orm::CompareOperator::EQ, username});
 	
     // Check password
-		if (user.getValueOfUserpass() == password)
+		if (VerifyArgon2(user.getValueOfUserpass(), password))
 		{
 
 			// TODO: Actual security
@@ -273,7 +276,7 @@ drogon::Task<HttpResponsePtr> api::CreateUser(HttpRequestPtr req)
     // Update user information
 		user.setUsername(username);
 		user.setUseremail(email);
-		user.setUserpass(password);
+		user.setUserpass(ConvertArgon2(password));
 		
     // Push to database
 		co_await mp.insert(user);

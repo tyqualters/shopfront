@@ -28,6 +28,7 @@ class reactregex : public drogon::HttpController<reactregex>
 public:
     METHOD_LIST_BEGIN
     ADD_METHOD_VIA_REGEX(reactregex::SendIndex, "/dashboard(/.*)?", Get, "login_filter");
+    ADD_METHOD_VIA_REGEX(reactregex::SendIndex, "/shop(/.*)?", Get);
     METHOD_LIST_END
 
     drogon::Task<HttpResponsePtr> SendIndex(HttpRequestPtr req);

@@ -3,7 +3,7 @@
 #include "Products.h"
 
 #include <regex>
-
+#include <format>
 
 drogon::Task<std::optional<int32_t>> GetUserId(std::string&& token);
 
@@ -149,6 +149,87 @@ drogon::Task<HttpResponsePtr> api::GetProduct(HttpRequestPtr req)
 
     ret["products"] = productsArray;
 
+    co_return drogon::HttpResponse::newHttpJsonResponse(
+        ret
+    );
+  }
+	catch (const drogon::orm::DrogonDbException &e)
+	{
+    // Database error (Mariadb)
+		LOG_ERROR << "Error: " << e.base().what();
+
+		co_return drogon::HttpResponse::newHttpJsonResponse(
+			JsonStandardError()
+		);
+	}
+	catch (const std::exception &e)
+	{
+    // General exception
+		co_return drogon::HttpResponse::newHttpJsonResponse(
+			JsonStandardError(e.what())	
+		);
+	}
+}
+
+/*
+ * Get products. Requires shopId. Optional productId. 
+ **/
+drogon::Task<HttpResponsePtr> api::DeleteProduct(HttpRequestPtr req)
+{
+
+
+	using namespace drogon_model::shopfront_db;
+  using drogon::orm::Criteria;
+
+  // Get Mariadb client
+  auto client = GetClient();
+
+  // Temporary token
+  std::string _token = req->getCookie("session_token"); 
+
+  try {
+    
+    // Get user ID (moved _token)
+    std::optional<int32_t> uid = co_await GetUserId(std::move(_token));
+		
+    // No uid = no valid session
+    if(!uid.has_value())
+      throw std::runtime_error("No valid session"); 
+    
+
+    // Parameters
+    const std::string &productId_s = req->getParameter("productid");
+    const std::string &shopId_s = req->getParameter("shopid");
+  
+    if(shopId_s.empty())
+    {
+      co_return drogon::HttpResponse::newHttpJsonResponse(
+          JsonStandardError("No shop ID specified")
+          );
+    }
+
+    int32_t shopId = std::stoi(shopId_s), productId = !productId_s.empty() ? std::stoi(productId_s) : -1;
+
+    // ORM for Products and Shops
+    drogon::orm::CoroMapper<Products> mp(client);
+    drogon::orm::CoroMapper<Shops> mp2(client);
+
+    // Verify the user owns the shop (permission check)
+    Shops shop = co_await mp2.findByPrimaryKey(shopId);
+
+    // Not enough permissions
+    if(shop.getValueOfOwnerid() != uid.value())
+      throw std::runtime_error("Insufficient permissions");
+    
+    Json::Value ret = JsonStandardOk();
+
+    size_t amt = co_await mp.deleteBy((Criteria(Products::Cols::_shopId, orm::CompareOperator::EQ, shopId)&&Criteria(Products::Cols::_productId, orm::CompareOperator::EQ, productId)));
+    if (amt == 0ULL) {
+      ret["message"] = "no products found";      
+    } else {
+      ret["message"] = std::format("deleted {} products", amt);
+    }
+ 
     co_return drogon::HttpResponse::newHttpJsonResponse(
         ret
     );

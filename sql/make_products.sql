@@ -3,5 +3,5 @@ CREATE TABLE products (
 	productName VARCHAR(255),
 	productPrice DECIMAL(6, 2),
 	shopId INT,
-	FOREIGN KEY (shopId) REFERENCES shops(shopId)
+	FOREIGN KEY (shopId) REFERENCES shops(shopId) ON DELETE CASCADE
 );

@@ -23,26 +23,29 @@ TASK LIST:
 - [x] Build endpoint routes **(MILESTONE)**
 - [x] CI Security
 - [x] Shop Multi-tenancy **(MILESTONE)**
+- [x] Build the frontend (React) **(MILESTONE)**
+- [x] (Security) Improve and secure authentication
+- [x] (DX) Check and fetch frontend
+- [ ] CD to AWS EC2 **HIGH PRIORITY**
 - [ ] Complete CRUD
-- [ ] **WIP:** Build the frontend (React) **(MILESTONE)**
 
 DEFERRED TASK LIST:
 
+- [ ] (QA) Proper RESTful integration
 - [ ] (QoS) Appropriate HTTP codes for endpoints (may just use 200)
 - [ ] (QoL) Add /api/user/{id} endpoint
 - [ ] (QoS) All API endpoints with valid requests return JSON
-- [ ] (Security) Improve and secure authentication
-- [ ] (IAM) Add relational queries for permissions
 - [ ] (QoS) Add dep cache to GitHub Actions
 - [ ] (QoS) Migrate _TO_ Ninja and Clang (Default) _FROM_ Make and GCC
 - [ ] (Legal) Use AI to draft Privacy Policy + Terms of Use
 - [ ] (Legal) Cookie Consent (GDPR)
-- [ ] (DX) Check and fetch frontend
 
 NOTES:
 
 - Server-side Authentication: HTTP-only secure cookie with JWE token (`userId`, `exp`, and `jti`=UUID)
 - Client-side Authentication: Normal cookie with Unix timestamp
+- Argon2 is used for user password hashing
 - Redis holds `jti` and expires at the same time
 - Multi-tenancy is achieved through React. Not functional on 10-27-26 but marked complete anyway.
 - Secret Scanning achieved internally through GitHub.
+- Task "(IAM) Add relational queries for permissions" no longer considered. Will remain IBAC not RBAC/ReBAC.

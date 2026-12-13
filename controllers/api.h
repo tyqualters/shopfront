@@ -68,11 +68,12 @@ public:
 	
 	// Shop Details
   METHOD_ADD(api::CreateShop, "/register-shop", Post);
-  METHOD_ADD(api::GetShops, "/my-shops", Get, "login_filter");
+  METHOD_ADD(api::GetShops, "/my-shops", Get);
 	
 	// Product/Item Details
 	METHOD_ADD(api::CreateProduct, "/register-product", Post, "login_filter");
   METHOD_ADD(api::GetProduct, "/products", Get);
+  METHOD_ADD(api::DeleteProduct, "/delete-product", Post, "login_filter");
 	
 	// Order Details (Get), Place Order (Post)
 	METHOD_ADD(api::JsonOk, "/order", Get, Post);
@@ -88,6 +89,7 @@ public:
   drogon::Task<HttpResponsePtr> CreateShop(HttpRequestPtr req);
   drogon::Task<HttpResponsePtr> GetShops(HttpRequestPtr req);
   drogon::Task<HttpResponsePtr> CreateProduct(HttpRequestPtr req);
+  drogon::Task<HttpResponsePtr> DeleteProduct(HttpRequestPtr req);
   drogon::Task<HttpResponsePtr> GetProduct(HttpRequestPtr req);
 	drogon::Task<HttpResponsePtr> Whoami(HttpRequestPtr req);
 	

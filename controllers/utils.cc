@@ -1,5 +1,6 @@
 #include "api.h" 
 #include <openssl/evp.h>
+#include <sodium.h>
 
 
 // --------------------------------------------------------------
@@ -7,6 +8,43 @@
 // 	UTILITY FUNCTIONS
 // 
 // --------------------------------------------------------------
+
+std::string ConvertArgon2(std::string_view message) {
+  if (sodium_init() < 0) {
+      throw std::runtime_error("Failed to initialize libsodium");
+  }
+
+  char hashed[crypto_pwhash_STRBYTES];
+
+  if (crypto_pwhash_str(
+          hashed,
+          message.data(),
+          message.size(),
+          crypto_pwhash_OPSLIMIT_MODERATE,
+          crypto_pwhash_MEMLIMIT_MODERATE) != 0) {
+      throw std::runtime_error("Failed to hash password with Argon2");
+  }
+
+  std::string result(hashed);
+  sodium_memzero(hashed, sizeof hashed);
+
+  return result;
+}
+
+bool VerifyArgon2(std::string_view stored_hash, std::string_view password) {
+    if (sodium_init() < 0) {
+        throw std::runtime_error("Failed to initialize libsodium");
+    }
+
+    /* stored_hash must be NUL-terminated for crypto_pwhash_str_verify() */
+    int rc = crypto_pwhash_str_verify(
+        stored_hash.data(),
+        password.data(),
+        password.size()
+    );
+
+    return rc == 0;
+}
 
 std::string ConvertSha256(std::string message)
 {

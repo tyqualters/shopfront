@@ -1,0 +1,7 @@
+CREATE TABLE shopconfigs (
+  shopId INT PRIMARY KEY,
+  cname VARCHAR(255),
+  isPublic BOOL DEFAULT FALSE,
+  enableCname BOOL DEFAULT FALSE,
+  FOREIGN KEY (shopId) REFERENCES shops(shopId) ON DELETE CASCADE
+);

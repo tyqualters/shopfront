@@ -29,30 +29,55 @@ drogon::Task<HttpResponsePtr> api::GetShops(HttpRequestPtr req)
   auto ret = JsonStandardOk();
 
   try {
+    bool authRequest = true;
     // Get uid (moved _token)
     std::optional<int32_t> uid = co_await GetUserId(std::move(_token));
 		
+    // Get optional param shopId
+    const std::string &shopId_s = req->getParameter("shopid");
+  
+    // If not authed and no shop ID is specified
+    if(shopId_s.empty() && authRequest == false)
+    {
+      co_return drogon::HttpResponse::newHttpJsonResponse(
+          JsonStandardError("No shop ID specified")
+          );
+    }
+
+
     // No valid session (no uid)
     if(!uid.has_value())
-      throw std::runtime_error("No valid session"); 
+      authRequest = false;
 
     // ORM (Shops)
     drogon::orm::CoroMapper<Shops> mp(client);
-   
-    // Find all shops with owner_id = uid
-    std::vector<Shops> shops = co_await mp.findBy({Shops::Cols::_ownerId, orm::CompareOperator::EQ, uid.value()});
-    
-		// Loop through all shops 
-		Json::Value shopsArray(Json::arrayValue);
-		for (const auto &shop : shops)
-		{
+  
+    if (shopId_s.empty()) { 
+      // Find all shops with owner_id = uid
+      std::vector<Shops> shops = co_await mp.findBy({Shops::Cols::_ownerId, orm::CompareOperator::EQ, uid.value()});
+      
+      // Loop through all shops 
+      Json::Value shopsArray(Json::arrayValue);
+      for (const auto &shop : shops)
+      {
+        Json::Value _shop;
+        _shop["id"] = shop.getValueOfShopid();
+        _shop["name"] = shop.getValueOfShopname();
+        // _shop["oid"] = shop.getValueOfOwnerid();
+        shopsArray.append(_shop);
+      }
+      ret["shops"] = shopsArray;
+    } else {
+      int32_t shopId = std::stoi(shopId_s);
+      Json::Value shopsArray(Json::arrayValue);
+      // Find all shops with shopId = shopId
+      Shops shop = co_await mp.findByPrimaryKey(shopId);
       Json::Value _shop;
       _shop["id"] = shop.getValueOfShopid();
       _shop["name"] = shop.getValueOfShopname();
-      _shop["oid"] = shop.getValueOfOwnerid();
-			shopsArray.append(_shop);
-		}
-		ret["shops"] = shopsArray;
+      shopsArray.append(_shop);
+      ret["shops"] = shopsArray;
+    }
 
     co_return drogon::HttpResponse::newHttpJsonResponse(
       ret

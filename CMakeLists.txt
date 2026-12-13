@@ -80,6 +80,30 @@ install(TARGETS yaml-cpp EXPORT DrogonTargets)
 target_link_libraries(${PROJECT_NAME} PRIVATE yaml-cpp::yaml-cpp)
 set(FETCHED_YAML TRUE CACHE BOOL "" FORCE)
 
+# Fetch and Add libsodium
+include(ExternalProject)
+set(LIBSODIUM_INSTALL_DIR "${CMAKE_BINARY_DIR}/_deps/libsodium-install")
+
+ExternalProject_Add(
+    libsodium_ext
+    GIT_REPOSITORY https://github.com/jedisct1/libsodium.git
+    GIT_TAG stable
+    GIT_SHALLOW TRUE
+    # Out-of-tree source dir in CMake's _deps folder; build/install into _deps/libsodium-install
+    CONFIGURE_COMMAND <SOURCE_DIR>/autogen.sh && <SOURCE_DIR>/configure --prefix=${LIBSODIUM_INSTALL_DIR} --disable-shared --enable-static
+    BUILD_COMMAND make -j
+    INSTALL_COMMAND make install
+    BUILD_IN_SOURCE FALSE
+)
+file(MAKE_DIRECTORY "${LIBSODIUM_INSTALL_DIR}/include")
+add_library(sodium::sodium STATIC IMPORTED GLOBAL)
+set_target_properties(sodium::sodium PROPERTIES
+    IMPORTED_LOCATION "${LIBSODIUM_INSTALL_DIR}/lib/libsodium.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${LIBSODIUM_INSTALL_DIR}/include"
+)
+add_dependencies(sodium::sodium libsodium_ext)
+target_link_libraries(${PROJECT_NAME} PRIVATE sodium::sodium)
+
 # Fetch and Add Drogon
 fetchcontent_declare(drogon 
     GIT_REPOSITORY https://github.com/drogonframework/drogon.git
