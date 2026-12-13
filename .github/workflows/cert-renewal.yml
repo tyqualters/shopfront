@@ -1,0 +1,40 @@
+name: Renew TLS cert
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+env:
+  DOMAIN: vender.typrograms.com
+  THRESHOLD_DAYS: 21
+
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check days until expiry
+        id: check
+        run: |
+          end=$(echo | openssl s_client -servername "$DOMAIN" -connect "$DOMAIN:443" 2>/dev/null \
+                | openssl x509 -noout -enddate | cut -d= -f2)
+          days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+          echo "Days left: $days"
+          echo "days=$days" >> "$GITHUB_OUTPUT"
+          if [ "$days" -lt "$THRESHOLD_DAYS" ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "due=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Renew cert and restart nginx
+        if: steps.check.outputs.due == 'true'
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          install -m 600 /dev/null key
+          echo "$SSH_KEY" > key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
+            "sudo certbot renew --cert-name $DOMAIN --deploy-hook 'podman restart nginx'"
