@@ -13,6 +13,7 @@ env:
 
 jobs:
   deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'master' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -33,7 +34,7 @@ jobs:
           MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
           IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          TAG: ${{ github.event.workflow_run.head_sha }}
+          TAG: master
           CONTAINER_NAME: ${{ env.CONTAINER_NAME }}
         run: |
           set -e
@@ -56,13 +57,13 @@ jobs:
               ./deploy/ "${EC2_USER}@${EC2_HOST}:${APP_DIR}/"
           fi
 
-          # Write secrets to a 0600 env file on EC2 and run Podman with --env-file
-          $SSH_CMD "${EC2_USER}@${EC2_HOST}" "umask 077 && cat > '${APP_DIR}/podman.env'" <<EOF
-          MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
-          MARIADB_PASSWORD=${MARIADB_PASSWORD}
-          REDIS_PASSWORD=${REDIS_PASSWORD}
-          EOF
-          
+          # Write secrets to a 0600 env file on EC2 without breaking YAML indentation
+          $SSH_CMD "${EC2_USER}@${EC2_HOST}" "umask 077 && {
+            printf 'MARIADB_ROOT_PASSWORD=%s\n' '${MARIADB_ROOT_PASSWORD}'
+            printf 'MARIADB_PASSWORD=%s\n' '${MARIADB_PASSWORD}'
+            printf 'REDIS_PASSWORD=%s\n' '${REDIS_PASSWORD}'
+          } > '${APP_DIR}/podman.env'"
+
           $SSH_CMD "${EC2_USER}@${EC2_HOST}" "
             set -e
             chmod 600 '${APP_DIR}/podman.env'
