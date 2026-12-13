@@ -52,7 +52,7 @@ add_executable(${PROJECT_NAME} main.cc)
 # Fetch and Add jwt-cpp
 fetchcontent_declare(jwt-cpp 
     GIT_REPOSITORY https://github.com/Thalhammer/jwt-cpp.git
-    GIT_TAG b0ea29a58fc852a67d4e896d266880c2c63b0c4c # v0.7.2 release
+    GIT_TAG f573f993c9a85cd919a430a5a7a2b7bbb9036a93 # v0.7.3 release
 )
 fetchcontent_makeavailable(jwt-cpp) 
 target_link_libraries(${PROJECT_NAME} PRIVATE jwt-cpp::jwt-cpp)
@@ -83,7 +83,7 @@ set(FETCHED_YAML TRUE CACHE BOOL "" FORCE)
 # Fetch and Add Drogon
 fetchcontent_declare(drogon 
     GIT_REPOSITORY https://github.com/drogonframework/drogon.git
-    GIT_TAG 4c5430757ea5451a7c38fbbef4b4bef7dbb47f2f # v1.9.13 release
+    GIT_TAG 4c5430757ea5451a7c38fbbef4b4bef7dbb47f2f # v1.9.14 release
 )
 list(APPEND CMAKE_PREFIX_PATH ${CMAKE_FIND_PACKAGE_REDIRECTS_DIR})
 fetchcontent_makeavailable(drogon)

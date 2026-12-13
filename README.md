@@ -6,6 +6,16 @@ This is a **portfolio project** designed to simulate real-world expectations. AI
 
 [![CMake CI Build](https://github.com/tyqualters/shopfront/actions/workflows/cmake-ubuntu.yml/badge.svg)](https://github.com/tyqualters/shopfront/actions/workflows/cmake-ubuntu.yml)
 
+> [!WARNING]
+> **Drogon v1.9.14 & OpenSSL 4.1 (`trantor` PR #426 Missing)**
+>
+> Drogon v1.9.14 does not include upstream `an-tao/trantor` PR #426 for OpenSSL 4.1 compatibility. Building against OpenSSL 4.1 with `-Werror=deprecated-declarations` (or warnings-as-errors) fails in `OpenSSLProvider.cc` on deprecated functions such as `X509_check_host` (and `X509_check_ip_asc`).
+>
+> **Workarounds:**
+>
+> - Pull or patch `an-tao/trantor` PR #426, or update to a Drogon/Trantor version containing the fix.
+> - Temporarily pass `-Wno-error=deprecated-declarations` (or disable warnings-as-errors) until updated.
+
 ## Tech Stack
 
 - C++23
