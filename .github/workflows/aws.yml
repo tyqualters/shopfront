@@ -5,6 +5,7 @@ on:
     workflows: ["Docker Build and Publish"]
     types:
       - completed
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
@@ -12,67 +13,68 @@ env:
 
 jobs:
   deploy:
-    # The CMake configure and build commands are platform agnostic and should work equally well on Windows or Mac.
-    # You can convert this to a matrix build if you need cross-platform coverage.
-    # See: https://docs.github.com/en/free-pro-team@latest/actions/learn-github-actions/managing-complex-workflows#using-a-build-matrix
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-      id-token: write
 
     steps:
+      - name: Checkout repository
+        if: ${{ github.event_name != 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'dev' }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
       - name: Deploy to EC2 via rsync and Podman
-              if: ${{ github.event_name != 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'dev' }}
-              env:
-                EC2_HOST: ${{ secrets.EC2_HOST }}
-                EC2_USER: ${{ secrets.EC2_USER }}
-                EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-                MARIADB_ROOT_PASSWORD: ${{ secrets.MARIADB_ROOT_PASSWORD }}
-                MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
-                REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
-                IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-                DIGEST: ${{ steps.build-and-push.outputs.digest }}
-                CONTAINER_NAME: ${{ env.CONTAINER_NAME }}
-              run: |
-                set -e
-                mkdir -p ~/.ssh
-                printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/id_ed25519
-                chmod 600 ~/.ssh/id_ed25519
-                ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+        if: ${{ github.event_name != 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'dev' }}
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          MARIADB_ROOT_PASSWORD: ${{ secrets.MARIADB_ROOT_PASSWORD }}
+          MARIADB_PASSWORD: ${{ secrets.MARIADB_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          TAG: ${{ github.event.workflow_run.head_sha }}
+          CONTAINER_NAME: ${{ env.CONTAINER_NAME }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
 
-                SSH_CMD="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes"
-                APP_DIR="/opt/${CONTAINER_NAME}"
+          SSH_CMD="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes"
+          APP_DIR="/opt/${CONTAINER_NAME}"
 
-                # Ensure target directory exists and sync non-secret deployment files
-                $SSH_CMD "${EC2_USER}@${EC2_HOST}" "mkdir -p '${APP_DIR}'"
+          # Ensure target directory exists and sync non-secret deployment files
+          $SSH_CMD "${EC2_USER}@${EC2_HOST}" "mkdir -p '${APP_DIR}'"
 
-                if [ -d "./deploy" ]; then
-                  rsync -avz --delete \
-                    --exclude '.git/' \
-                    --exclude '.env*' \
-                    -e "$SSH_CMD" \
-                    ./deploy/ "${EC2_USER}@${EC2_HOST}:${APP_DIR}/"
-            fi
+          if [ -d "./deploy" ]; then
+            rsync -avz --delete \
+              --exclude '.git/' \
+              --exclude '.env*' \
+              -e "$SSH_CMD" \
+              ./deploy/ "${EC2_USER}@${EC2_HOST}:${APP_DIR}/"
+          fi
 
-            # Write secrets to a 0600 env file on EC2 and run Podman with --env-file
-            $SSH_CMD "${EC2_USER}@${EC2_HOST}" "umask 077 && cat > '${APP_DIR}/podman.env'" <<EOF
-  MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
-  MARIADB_PASSWORD=${MARIADB_PASSWORD}
-  REDIS_PASSWORD=${REDIS_PASSWORD}
-  EOF
-
-            $SSH_CMD "${EC2_USER}@${EC2_HOST}" "
-              set -e
-              chmod 600 '${APP_DIR}/podman.env'
-              podman pull ${IMAGE}@${DIGEST}
-              podman stop ${CONTAINER_NAME} || true
-              podman rm ${CONTAINER_NAME} || true
-              podman run -d \
-                --name ${CONTAINER_NAME} \
-                --restart=always \
-                --env-file '${APP_DIR}/podman.env' \
-                -p 80:8080 \
-                ${IMAGE}@${DIGEST}
-            "
-
+          # Write secrets to a 0600 env file on EC2 and run Podman with --env-file
+          $SSH_CMD "${EC2_USER}@${EC2_HOST}" "umask 077 && cat > '${APP_DIR}/podman.env'" <<EOF
+          MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
+          MARIADB_PASSWORD=${MARIADB_PASSWORD}
+          REDIS_PASSWORD=${REDIS_PASSWORD}
+          EOF
+          
+          $SSH_CMD "${EC2_USER}@${EC2_HOST}" "
+            set -e
+            chmod 600 '${APP_DIR}/podman.env'
+            podman pull ${IMAGE}:${TAG}
+            podman stop ${CONTAINER_NAME} || true
+            podman rm ${CONTAINER_NAME} || true
+            podman run -d \
+              --name ${CONTAINER_NAME} \
+              --restart=always \
+              --env-file '${APP_DIR}/podman.env' \
+              -p 80:8080 \
+              ${IMAGE}:${TAG}
+          "
