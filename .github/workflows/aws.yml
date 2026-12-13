@@ -9,7 +9,7 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  CONTAINER_NAME: shopfront
+  CONTAINER_NAME: vender-shopfront
 
 jobs:
   deploy:
@@ -74,6 +74,6 @@ jobs:
               --name ${CONTAINER_NAME} \
               --restart=always \
               --env-file '${APP_DIR}/podman.env' \
-              -p 80:8080 \
+              -p 8080:8080 \
               ${IMAGE}:${TAG}
           "
