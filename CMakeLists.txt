@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.31)
+cmake_minimum_required(VERSION 3.27)
 project(shopfront LANGUAGES CXX VERSION 0.0.1)
 
 include(CheckIncludeFileCXX)

@@ -4,7 +4,7 @@ FROM ubuntu:24.04 AS builder
 ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /opt/app
 
-# Install build tools, Node/npm (if building shopfront-react), and C++ dependencies
+# Install C++ build tools and dependencies
 RUN apt-get update -y && apt-get install -y --no-install-recommends \
     ca-certificates \
     git \
@@ -21,37 +21,38 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends \
     libc-ares-dev \
     libbrotli-dev \
     libgtest-dev \
+    libhiredis-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Clone frontend repo
-RUN git clone https://github.com/tyqualters/shopfront-react.git
-
-# Copy project source (respecting .dockerignore / .containerignore)
+# Copy project source first (respecting .containerignore / .dockerignore)
 COPY . .
 
-# Configure and compile into /opt/app/build/release just like ./run
+# Clone frontend repo if not already present from COPY . .
+RUN if [ ! -d /opt/app/shopfront-react ]; then \
+      git clone https://github.com/tyqualters/shopfront-react.git /opt/app/shopfront-react; \
+    fi
+
+# Configure and compile into /opt/app/build/release
 RUN cmake -S . -B /opt/app/build/release \
       -DCMAKE_BUILD_TYPE=Release \
       -DBUILD_CTL=OFF \
       -DBUILD_TESTING=OFF && \
     make -C /opt/app/build/release -j"$(nproc)"
 
-# Create public_html link and generate ssl folder if gen_cert.sh exists
-RUN mkdir -p /opt/app/build/release/public_html && \
+# Link public_html and copy ssl directory if gen_cert.sh generates it
+RUN mkdir -p /opt/app/build/release && \
+    rm -rf /opt/app/build/release/public_html && \
     if [ -d /opt/app/shopfront-react/dist ]; then \
-      rm -rf /opt/app/build/release/public_html && \
       ln -s /opt/app/shopfront-react/dist /opt/app/build/release/public_html; \
     elif [ -d /opt/app/shopfront-react ]; then \
-      rm -rf /opt/app/build/release/public_html && \
       ln -s /opt/app/shopfront-react /opt/app/build/release/public_html; \
     fi && \
     if [ -f /opt/app/gen_cert.sh ]; then \
-      . /opt/app/gen_cert.sh && \
+      bash /opt/app/gen_cert.sh && \
       if [ -d /opt/app/ssl ]; then \
         cp -r /opt/app/ssl /opt/app/build/release/ssl; \
       fi; \
     fi
-
 
 # --- Stage 2: Runtime ---
 FROM ubuntu:24.04
@@ -69,13 +70,16 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends \
     libmariadb3 \
     libc-ares2 \
     libbrotli1 \
+    libhiredis1.1.0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy built release directory (binary + public_html + ssl), config, and env script
+# Copy compiled release directory (binary + public_html symlink + ssl), config, and env helper
 COPY --from=builder /opt/app/build/release /opt/app/build/release
-COPY --from=builder /opt/app/shopfront-react /opt/app/shopfront-react
 COPY --from=builder /opt/app/config.yaml /opt/app/config.yaml
 COPY --from=builder /opt/app/env.sh /opt/app/env.sh
+
+# Keep shopfront-react in runtime only if it exists in builder (e.g. for public_html symlink target)
+COPY --from=builder /opt/app/shopfront-react /opt/app/shopfront-react
 
 RUN chmod +x /opt/app/build/release/shopfront /opt/app/env.sh
 

@@ -67,12 +67,14 @@ jobs:
           $SSH_CMD "${EC2_USER}@${EC2_HOST}" "
             set -e
             chmod 600 '${APP_DIR}/podman.env'
+            podman network exists shopfront-net || podman network create shopfront-net
             podman pull ${IMAGE}:${TAG}
             podman stop ${CONTAINER_NAME} || true
             podman rm ${CONTAINER_NAME} || true
             podman run -d \
               --name ${CONTAINER_NAME} \
               --restart=always \
+              --network shopfront-net \
               --env-file '${APP_DIR}/podman.env' \
               -p 8080:8080 \
               ${IMAGE}:${TAG}
