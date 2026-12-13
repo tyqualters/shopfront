@@ -9,7 +9,7 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  CONTAINER_NAME: vender-shopfront
+  CONTAINER_NAME: shopfront
 
 jobs:
   deploy:
