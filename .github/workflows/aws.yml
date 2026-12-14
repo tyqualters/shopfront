@@ -78,4 +78,6 @@ jobs:
               --env-file '${APP_DIR}/podman.env' \
               -p 8080:8080 \
               ${IMAGE}:${TAG}
+            sleep 10
+            podman exec nginx nginx -s reload
           "

@@ -26,7 +26,7 @@ TASK LIST:
 - [x] Build the frontend (React) **(MILESTONE)**
 - [x] (Security) Improve and secure authentication
 - [x] (DX) Check and fetch frontend
-- [ ] CD to AWS EC2 **HIGH PRIORITY**
+- [x] CD to AWS EC2 **(MILESTONE)**
 - [ ] Complete CRUD
 
 DEFERRED TASK LIST:

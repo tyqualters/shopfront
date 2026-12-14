@@ -6,17 +6,17 @@ This is a **portfolio project** designed to simulate real-world expectations. AI
 
 [![Docker Build and Publish](https://github.com/tyqualters/shopfront/actions/workflows/docker.yml/badge.svg)](https://github.com/tyqualters/shopfront/actions/workflows/docker.yml)
 
-> [!WARNING]
-> **Drogon v1.9.14 & OpenSSL 4.1 (`trantor` PR #426 Missing)**
->
-> Drogon v1.9.14 does not include upstream `an-tao/trantor` PR #426 for OpenSSL 4.1 compatibility. Building against OpenSSL 4.1 with `-Werror=deprecated-declarations` (or warnings-as-errors) fails in `OpenSSLProvider.cc` on deprecated functions such as `X509_check_host` (and `X509_check_ip_asc`).
->
-> **Workarounds:**
->
-> - Pull or patch `an-tao/trantor` PR #426, or update to a Drogon/Trantor version containing the fix.
-> - Temporarily pass `-Wno-error=deprecated-declarations` (or disable warnings-as-errors) until updated.
+Check it out here: <https://vender.typrograms.com>
+
+## Documentation
+
+Documentation is written in Markdown and can be compiled with [mdBook](https://github.com/rust-lang/mdBook).
+
+Live documentation at [GitHub.io](https://tyqualters.github.io/shopfront-docs).
 
 ## Tech Stack
+
+Backend:
 
 - C++23
 - CMake
@@ -26,19 +26,9 @@ This is a **portfolio project** designed to simulate real-world expectations. AI
 - Podman / Docker
 - Podman-Compose / Docker-Compose
 - Bash (Automation)
-- GitHub Actions (CI) (TODO: CD for AWS)
+- GitHub Actions (CI/CD to AWS EC2)
 
-## Ideas and Milestones
-
-1. Create [Drogon](https://github.com/drogonframework/drogon) Project **(COMPLETED VERSION 0.0.1)**
-2. Set up user authentication (very basic) **(COMPLETED VERSION 0.0.1)**
-3. Build endpoint routes **(MARKED COMPLETED VERSION 0.0.1)**
-4. Build the [frontend (React)](https://github.com/tyqualters/shopfront-react) **(MARKED COMPLETED VERSION 0.0.1)**
-5. Build in Shop multi-tenancy **(MARKED COMPLETED VERSION 0.0.1)**
-6. Add documentation with [mdBook](https://github.com/rust-lang/mdBook) **(MARKED COMPLETED VERSION 0.0.1)**
-7. Add [Google Test (gtest)](https://github.com/google/googletest) and create unit and integration tests
-8. Security Pipeline **(MARKED COMPLETED VERSION 0.0.1)**
-9. CD for AWS
+Frontend: <https://github.com/tyqualters/shopfront-react>
 
 ## Threat Modeling
 
@@ -52,8 +42,14 @@ Changes: see [CHANGELOG.md](https://github.com/tyqualters/shopfront/blob/master/
 
 To report bugs in [GitHub Issues](https://github.com/tyqualters/shopfront/issues).
 
-## Documentation
+## Ideas and Milestones
 
-Documentation is written in Markdown and can be compiled with [mdBook](https://github.com/rust-lang/mdBook).
-
-Live documentation at [GitHub.io](https://tyqualters.github.io/shopfront-docs).
+1. Create [Drogon](https://github.com/drogonframework/drogon) Project **(COMPLETED VERSION 0.0.1)**
+2. Set up user authentication (very basic) **(COMPLETED VERSION 0.0.1)**
+3. Build endpoint routes **(MARKED COMPLETED VERSION 0.0.1)**
+4. Build the [frontend (React)](https://github.com/tyqualters/shopfront-react) **(MARKED COMPLETED VERSION 0.0.1)**
+5. Build in Shop multi-tenancy **(MARKED COMPLETED VERSION 0.0.1)**
+6. Add documentation with [mdBook](https://github.com/rust-lang/mdBook) **(MARKED COMPLETED VERSION 0.0.1)**
+7. Add [Google Test (gtest)](https://github.com/google/googletest) and create unit and integration tests
+8. Security Pipeline **(MARKED COMPLETED VERSION 0.0.1)**
+9. CD for AWS **(MARKED COMPLETED VERSION 0.0.1)**
